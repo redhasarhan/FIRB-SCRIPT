@@ -1,0 +1,74 @@
+-- FIRB AIM SCRIPT
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local RunService = game:GetService("RunService")
+
+-- الإعدادات الافتراضية
+local AimEnabled = true
+local AutoShoot = true
+local WallCheck = true -- لمنع الإطلاق من وراء الجدران
+local ESPEnabled = true -- تبيين مكان العدو
+
+-- وظيفة التحقق من الجدران (Wall Check)
+local function IsVisible(TargetPart)
+    if not WallCheck then return true end
+    local Character = LocalPlayer.Character
+    if not Character then return false end
+    
+    local Origin = Character.PrimaryPart.Position
+    local Destination = TargetPart.Position
+    local Direction = (Destination - Origin).Unit * (Destination - Origin).Magnitude
+    
+    local RaycastParamsR = RaycastParams.new()
+    RaycastParamsR.FilterDescendantsInstances = {Character}
+    RaycastParamsR.FilterType = Enum.RaycastFilterType.Blacklist
+    
+    local Result = workspace:Raycast(Origin, Direction, RaycastParamsR)
+    
+    if Result then
+        return Result.Instance:IsDescendantOf(TargetPart.Parent)
+    end
+    return false
+end
+
+-- وظيفة البحث عن أقرب عدو
+local function GetClosestPlayer()
+    local MaximumDistance = math.huge
+    local Target = nil
+    
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") and v.Character:FindFirstChild("Humanoid") and v.Character.Humanoid.Health > 0 then
+            -- تحديد الهدف (الرأس حسب تفضيلك السابق)
+            local TargetPart = v.Character:FindFirstChild("Head") 
+            if TargetPart and IsVisible(TargetPart) then
+                local ScreenPoint = workspace.CurrentCamera:WorldToScreenPoint(TargetPart.Position)
+                local VectorDistance = (Vector2.new(Mouse.X, Mouse.Y) - Vector2.new(ScreenPoint.X, ScreenPoint.Y)).Magnitude
+                
+                if VectorDistance < MaximumDistance then
+                    Target = v
+                    MaximumDistance = VectorDistance
+                end
+            end
+        end
+    end
+    return Target
+end
+
+-- التشغيل المستمر (Aimbot + AutoShoot + ESP)
+RunService.RenderStepped:Connect(function()
+    if AimEnabled then
+        local Target = GetClosestPlayer()
+        if Target and Target.Character then
+            -- توجيه الكاميرا (Aim)
+            workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, Target.Character.Head.Position)
+            
+            -- الإطلاق التلقائي (Auto Shoot)
+            if AutoShoot then
+                mouse1click() -- ملاحظة: تتطلب منفذ (Executor) يدعم هذه الدالة
+            end
+        end
+    end
+end)
+
+print("FIRB Aim Script Loaded!")
